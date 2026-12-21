@@ -22,3 +22,4 @@ Thumbs.db
 results/*
 !results/**/
 !results/**/.gitkeep
+data/
