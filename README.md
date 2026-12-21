@@ -44,12 +44,11 @@ License-Plate-Image-Enhancement/
 ├── scripts/
 │   └── prepare_data.py           # Dataset selection, grayscale conversion, inspection
 ├── filters/
-│   ├── member_01.py               # Enhancement methods implemented by team member 1
-│   ├── member_02.py               # Enhancement methods implemented by team member 2
-│   ├── member_03.py               # Enhancement methods implemented by team member 3
-│   ├── member_04.py               # Enhancement methods implemented by team member 4
-│   ├── member_05.py               # Enhancement methods implemented by team member 5
-│   └── member_06.py               # Enhancement methods implemented by team member 6 (if needed)
+│   ├── Nour.py               # Enhancement methods implemented by team member 1
+│   ├── Hadeer.py               # Enhancement methods implemented by team member 2
+│   ├── Menna.py               # Enhancement methods implemented by team member 3
+│   ├── Gouda.py               # Enhancement methods implemented by team member 4
+│   └── Mario.py               # Enhancement methods implemented by team member 5
 ├── results/
 │   ├── comparisons/               # Selected before/after/reference visualizations
 │   └── metrics/                   # PSNR, SSIM, and MSE result tables
