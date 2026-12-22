@@ -1,0 +1,3 @@
+method,MSE,PSNR,SSIM,values
+no filter,587.02,22.536,0.6453,
+Nour,687.11,21.639,0.6485,"{'length': 25, 'angle': -15, 'K': 0.1}"

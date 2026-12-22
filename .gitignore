@@ -23,3 +23,5 @@ results/*
 !results/**/
 !results/**/.gitkeep
 data/
+
+gray.zip
