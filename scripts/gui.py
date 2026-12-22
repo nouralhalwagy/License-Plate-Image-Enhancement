@@ -4,13 +4,15 @@ Run from the main project folder:   python scripts/gui.py
 
 1. Open a blurred image (it is converted to grayscale first).
 2. Pick one filter, or "All filters", from the dropdown.
-3. See each result, its difference from the blurred image, and the histograms.
+3. See each result, its difference from the blurred image, the histograms,
+   and the text an OCR model reads (needs: pip install rapidocr-onnxruntime).
 
 Each filter uses its best setting from results/metrics/<Name>_tune.csv.
 If the image is inside a folder called "blur", the matching image in the
 neighbouring "sharp" folder is found automatically (or choose it by hand).
 """
 import importlib.util
+import re
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -102,6 +104,32 @@ def run_filter(module, setting, gray):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+def read_plate(gray):
+    """OCR the plate (letters and digits only). Returns None if the OCR library is missing."""
+    global _ocr
+    try:
+        if _ocr is None:
+            from rapidocr_onnxruntime import RapidOCR
+            _ocr = RapidOCR()
+        result, _ = _ocr(cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR), use_det=False, use_cls=False, use_rec=True)
+    except ImportError:
+        return None
+    text = result[0][0] if result else ""
+    return re.sub(r"[^A-Z0-9]", "", text.upper()) or "(nothing read)"
+
+
+_ocr = None
+
+
+def ocr_line(label, text, reference=None):
+    if text is None:
+        return ""
+    mark = ""
+    if reference not in (None, "(nothing read)") and label != "sharp":
+        mark = "  OK" if text == reference else "  differs"
+    return f"OCR {label}: {text}{mark}"
+
+
 # ---------------------------------------------------------------- drawing ----
 def show(ax, img, title):
     ax.imshow(img, cmap="gray", vmin=0, vmax=255)
@@ -126,8 +154,10 @@ def note(ax, text, color="black"):
             fontsize=8.5, color=color, transform=ax.transAxes, wrap=True)
 
 
-def build_figure(blur, sharp, results):
-    """results: list of (name, setting, output_or_None, error_or_None)."""
+def build_figure(blur, sharp, results, texts=None):
+    """results: list of (name, setting, output_or_None, error_or_None).
+    texts: OCR text for 'blurred', 'sharp' and each filter name (optional)."""
+    texts = texts or {}
     rows = 1 + len(results)
     fig = Figure(figsize=(13, 2.6 * rows), dpi=100, constrained_layout=True)
     axes = fig.subplots(rows, 4, squeeze=False)
@@ -138,11 +168,12 @@ def build_figure(blur, sharp, results):
     if sharp is not None:
         show(axes[0][1], sharp, "Sharp (reference)")
         histograms(axes[0][2], [("blurred", blur, "tab:red", "-"), ("sharp", sharp, "tab:green", "--")])
-        note(axes[0][3], "No filter vs sharp\n\nMSE  %.1f\nPSNR %.2f dB\nSSIM %.3f" % base)
+        note(axes[0][3], "No filter vs sharp\n\nMSE  %.1f\nPSNR %.2f dB\nSSIM %.3f\n\n%s\n%s" % (
+            base + (ocr_line("sharp", texts.get("sharp")), ocr_line("blurred", texts.get("blurred"), texts.get("sharp")))))
     else:
         note(axes[0][1], "No sharp image found.\nUse 'Choose sharp image'\nto see scores.")
         histograms(axes[0][2], [("blurred", blur, "tab:red", "-")])
-        axes[0][3].axis("off")
+        note(axes[0][3], ocr_line("blurred", texts.get("blurred")))
 
     # one row per filter
     for r, (name, setting, out, error) in enumerate(results, start=1):
@@ -164,10 +195,11 @@ def build_figure(blur, sharp, results):
         if sharp is not None:
             mse, psnr, ssim = scores(out, sharp)
             verdict = "better" if ssim > base[2] else "worse"
-            note(axes[r][3], "blurred -> result\n\nMSE  %.1f -> %.1f\nPSNR %.2f -> %.2f dB\nSSIM %.3f -> %.3f\n\n%s than no filter (SSIM)"
-                 % (base[0], mse, base[1], psnr, base[2], ssim, verdict.upper()))
+            note(axes[r][3], "blurred -> result\n\nMSE  %.1f -> %.1f\nPSNR %.2f -> %.2f dB\nSSIM %.3f -> %.3f\n%s than no filter (SSIM)\n\n%s"
+                 % (base[0], mse, base[1], psnr, base[2], ssim, verdict.upper(),
+                    ocr_line(name, texts.get(name), texts.get("sharp"))))
         else:
-            axes[r][3].axis("off")
+            note(axes[r][3], ocr_line(name, texts.get(name)))
     return fig
 
 
@@ -255,15 +287,24 @@ class App(tk.Tk):
             self.sharp = cv2.resize(self.sharp, (self.blur.shape[1], self.blur.shape[0]))
         names = list(self.filters) if self.choice.get() == ALL else [self.choice.get()]
         results = []
+        self.status.set("Working... (the first OCR run loads the model)")
+        self.update_idletasks()
         for name in names:
             setting = best_setting(name, self.filters[name])
             try:
                 results.append((name, setting, run_filter(self.filters[name], setting, self.blur), None))
             except Exception as error:
                 results.append((name, setting, None, str(error)))
-        self.draw(build_figure(self.blur, self.sharp, results))
+        texts = {"blurred": read_plate(self.blur)}
+        if self.sharp is not None:
+            texts["sharp"] = read_plate(self.sharp)
+        for name, _, out, _ in results:
+            if out is not None:
+                texts[name] = read_plate(out)
+        self.draw(build_figure(self.blur, self.sharp, results, texts))
         self.status.set(f"{self.blur_path.name}: {self.choice.get()}"
-                        + ("" if self.sharp is not None else "   (no sharp reference)"))
+                        + ("" if self.sharp is not None else "   (no sharp reference)")
+                        + ("" if texts["blurred"] is not None else "   (OCR not installed: pip install rapidocr-onnxruntime)"))
 
     def draw(self, fig):
         for child in self.inner.winfo_children():
