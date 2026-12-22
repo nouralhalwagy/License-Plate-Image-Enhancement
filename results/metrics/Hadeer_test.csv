@@ -1,0 +1,3 @@
+method,MSE,PSNR,SSIM,values
+no filter,587.02,22.536,0.6453,
+Hadeer,585.08,22.342,0.646,{'gamma': 0.95}
