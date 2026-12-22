@@ -1,0 +1,6 @@
+method,char accuracy %,exact plate match %,images scored
+no filter,20.8,0.0,20
+Gouda,20.8,0.0,20
+Hadeer,19.2,0.0,20
+Menna,20.0,0.0,20
+Nour,24.2,10.0,20
