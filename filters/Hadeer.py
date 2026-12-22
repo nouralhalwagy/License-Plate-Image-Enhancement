@@ -31,7 +31,6 @@ def enhance(img, gamma):
 1.How the Filter Works
 
 Gamma correction is an image enhancement technique used to adjust the brightness of an image. It applies a nonlinear power-law transformation to every pixel:
-
 Output = 255 × (Input / 255)^gamma
 
 Values of gamma below 1 brighten the image, values above 1 darken it, and gamma = 1 leaves the image unchanged.
