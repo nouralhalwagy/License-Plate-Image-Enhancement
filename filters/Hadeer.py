@@ -70,4 +70,4 @@ The main limitation of gamma correction is that it only adjusts brightness. It d
 
 Decreasing gamma made dark plates brighter but also reduced similarity to the dark sharp reference images, and increasing gamma darkened the plates.
 
-Therefore, gamma correction is useful for images with brightness problems, but it is not sufficient on its own for restoring blurred license plate images. Filters that work on neighbouring pixels, such as unsharp masking or Wiener filtering, are needed for that."""
+Therefore, gamma correction is useful for images with brightness problems, but it is not sufficient on its own for restoring blurred license plate images. Filters that work on neighbouring pixels."""
